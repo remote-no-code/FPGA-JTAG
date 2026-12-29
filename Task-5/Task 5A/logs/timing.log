@@ -1,6 +1,0 @@
-// Reading input .pcf file..
-// Reading input .asc file..
-// Reading 5k chipdb file..
-// Creating timing netlist..
-Warning: timing analysis not supported for cell type RGBA_DRV
-// Timing estimate: 56.39 ns (17.73 MHz)
