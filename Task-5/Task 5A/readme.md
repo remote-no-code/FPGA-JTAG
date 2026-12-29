@@ -215,13 +215,13 @@ The following GTKWave waveforms demonstrate the operation of the integrated RISC
 
 #### 10.2.1 JTAG and DMI Transaction
 
-\<!-- IMAGE 2: JTAG/DMI transaction waveform -->
+<!-- IMAGE 2: JTAG/DMI transaction waveform -->
 
-\<p align="center">   \<img src="images/simulation-waveform.png" alt="GTKWave waveform showing JTAG signals and DMI request and response activity" width="1000"> \</p>
+<p align="center">   \<img src="images/simulation-waveform.png" alt="GTKWave waveform showing JTAG signals and DMI request and response activity" width="1000"> \</p>
 
-\<p align="center">
+<p align="center">
 &#x20; \<em>Figure 2. JTAG instruction activity and DMI transactions, including request validity, operation type, address, write data, response status, and returned read data.\</em>
-\</p>
+</p>
 
 
 The waveform includes the following signals:
@@ -268,7 +268,7 @@ The waveform includes the following signals:
 <!-- IMAGE 4: Actual simulation test results -->
 
 <p align="center">
-  <img src="images/simulation-result.png" alt="Simulation test results for the RISC-V debug subsystem" width="850">
+  <img src="images/simulaton-result.png" alt="Simulation test results for the RISC-V debug subsystem" width="850">
 </p>
 
 <p align="center">
