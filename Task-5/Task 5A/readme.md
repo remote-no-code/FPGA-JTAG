@@ -220,7 +220,7 @@ The following GTKWave waveforms demonstrate the operation of the integrated RISC
 <p align="center">   \<img src="images/simulation-waveform.png" alt="GTKWave waveform showing JTAG signals and DMI request and response activity" width="1000"> \</p>
 
 <p align="center">
-&#x20; \<em>Figure 2. JTAG instruction activity and DMI transactions, including request validity, operation type, address, write data, response status, and returned read data.\</em>
+&#x20; <em>Figure 2. JTAG instruction activity and DMI transactions, including request validity, operation type, address, write data, response status, and returned read data.\</em>
 </p>
 
 
