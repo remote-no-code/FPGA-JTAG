@@ -65,7 +65,6 @@ module Processor (
     output [31:0] debug_dcsr,
     output [31:0] debug_dpc,
 
-    // General CSR access (trigger registers, misa, ...)
     input  [11:0] debug_csr_addr,
     output [31:0] debug_csr_rdata,
     input         debug_csr_we,
@@ -78,8 +77,6 @@ reg [31:0] PC = 32'd0;
 reg [31:0] instr;
 reg [31:0] dpc;
 
-// B2: dcsr as spec fields rather than an opaque word.
-//     [31:28] xdebugver=4  [15] ebreakm  [8:6] cause  [2] step  [1:0] prv=3
 reg [2:0] dcsr_cause;
 reg       dcsr_step;
 reg       dcsr_ebreakm;
@@ -90,7 +87,6 @@ assign debug_dpc  = dpc;
 assign debug_dcsr = {4'd4, 12'd0, dcsr_ebreakm, 6'd0,
                      dcsr_cause, 3'd0, dcsr_step, 2'b11};
 
-// Instruction decode
 wire [6:0] opcode = instr[6:0];
 wire opcode_00 = (opcode[1:0] == 2'b11);
 
@@ -105,12 +101,8 @@ wire isAUIPC  = opcode_00 && (opcode[6:2] == 5'b00101);
 wire isLUI    = opcode_00 && (opcode[6:2] == 5'b01101);
 wire isSYSTEM = opcode_00 && (opcode[6:2] == 5'b11100);
 
-// B4: ebreak is SYSTEM with funct3=0 and imm=1
 wire isEBREAK = isSYSTEM && (funct3 == 3'd0) && (instr[31:20] == 12'h001);
 
-// ---------------------------------------------------------------------
-// Trigger module: 2 triggers, mcontrol type 2, match=equal, action=debug
-// ---------------------------------------------------------------------
 reg        tsel;
 reg [31:0] tdata2_0, tdata2_1;
 reg        trig_exec_0, trig_store_0, trig_load_0, trig_m_0, trig_dmode_0;
@@ -118,39 +110,37 @@ reg        trig_exec_1, trig_store_1, trig_load_1, trig_m_1, trig_dmode_1;
 reg        trig_suppress;
 
 wire [31:0] tdata1_rd = {
-    4'd2,                                   // [31:28] type = mcontrol
-    tsel ? trig_dmode_1 : trig_dmode_0,     // [27]    dmode
-    6'd0,                                   // [26:21] maskmax
-    1'b0,                                   // [20]    hit
-    1'b0,                                   // [19]    select
-    1'b0,                                   // [18]    timing
-    2'd0,                                   // [17:16] sizelo
-    4'd1,                                   // [15:12] action = enter debug
-    1'b0,                                   // [11]    chain
-    4'd0,                                   // [10:7]  match = equal
-    tsel ? trig_m_1     : trig_m_0,         // [6]     m
-    1'b0,                                   // [5]
-    1'b0,                                   // [4]     s
-    1'b0,                                   // [3]     u
-    tsel ? trig_exec_1  : trig_exec_0,      // [2]     execute
-    tsel ? trig_store_1 : trig_store_0,     // [1]     store
-    tsel ? trig_load_1  : trig_load_0       // [0]     load
+    4'd2,
+    tsel ? trig_dmode_1 : trig_dmode_0,
+    6'd0,
+    1'b0,
+    1'b0,
+    1'b0,
+    2'd0,
+    4'd1,
+    1'b0,
+    4'd0,
+    tsel ? trig_m_1     : trig_m_0,
+    1'b0,
+    1'b0,
+    1'b0,
+    tsel ? trig_exec_1  : trig_exec_0,
+    tsel ? trig_store_1 : trig_store_0,
+    tsel ? trig_load_1  : trig_load_0
 };
 
 assign debug_csr_rdata =
-    (debug_csr_addr == 12'h301) ? 32'h40000100 :               // misa: RV32I
-    (debug_csr_addr == 12'h7A0) ? {31'd0, tsel} :              // tselect
-    (debug_csr_addr == 12'h7A1) ? tdata1_rd :                  // tdata1
-    (debug_csr_addr == 12'h7A2) ? (tsel ? tdata2_1 : tdata2_0) : // tdata2
-    (debug_csr_addr == 12'h7A4) ? 32'd4 :                      // tinfo: type 2
+    (debug_csr_addr == 12'h301) ? 32'h40000100 :
+    (debug_csr_addr == 12'h7A0) ? {31'd0, tsel} :
+    (debug_csr_addr == 12'h7A1) ? tdata1_rd :
+    (debug_csr_addr == 12'h7A2) ? (tsel ? tdata2_1 : tdata2_0) :
+    (debug_csr_addr == 12'h7A4) ? 32'd4 :
                                   32'd0;
 
-// Execute triggers compare the address being fetched, before it runs.
 wire trig_exec_hit =
     (trig_exec_0 && trig_m_0 && (PC == tdata2_0)) ||
     (trig_exec_1 && trig_m_1 && (PC == tdata2_1));
 
-// Instruction fields and immediates
 wire [31:0] Uimm = {instr[31], instr[30:12], 12'b0};
 wire [31:0] Iimm = {{21{instr[31]}}, instr[30:20]};
 wire [31:0] Simm = {{21{instr[31]}}, instr[30:25], instr[11:7]};
@@ -165,7 +155,6 @@ wire [4:0] rdId   = instr[11:7];
 wire [2:0] funct3 = instr[14:12];
 wire [6:0] funct7 = instr[31:25];
 
-// Register file
 reg [31:0] RegisterBank [1:31];
 reg [31:0] rs1;
 reg [31:0] rs2;
@@ -193,7 +182,6 @@ initial begin
         RegisterBank[i] = 32'd0;
 end
 
-// ALU
 reg [31:0] aluOut;
 
 wire [31:0] aluIn1 = rs1;
@@ -242,7 +230,6 @@ always @(*) begin
     endcase
 end
 
-// Branch condition
 reg takeBranch;
 
 always @(*) begin
@@ -257,7 +244,6 @@ always @(*) begin
     endcase
 end
 
-// PC, memory, and writeback
 wire [31:0] PCplusImm =
     PC + (instr[3] ? Jimm :
           instr[4] ? Uimm :
@@ -321,7 +307,6 @@ wire [3:0] STORE_wmask =
         (loadstore_addr[1] ? 4'b1100 : 4'b0011) :
         4'b1111;
 
-// Processor state machine
 localparam FETCH_INSTR = 3'd0;
 localparam WAIT_INSTR  = 3'd1;
 localparam FETCH_REGS  = 3'd2;
@@ -352,14 +337,12 @@ assign mem_rstrb =
 assign mem_wmask =
     {4{cpu_bus_active && (state == STORE)}} & STORE_wmask;
     
-// Data watchpoints compare the load/store address.
 wire trig_ls_hit =
     (((trig_store_0 && isStore) || (trig_load_0 && isLoad)) &&
       trig_m_0 && (loadstore_addr == tdata2_0)) ||
     (((trig_store_1 && isStore) || (trig_load_1 && isLoad)) &&
       trig_m_1 && (loadstore_addr == tdata2_1));
 
-// Sequential control
 always @(posedge clk) begin
     if (debug_reset_req || !resetn) begin
         PC           <= 32'd0;
@@ -369,7 +352,6 @@ always @(posedge clk) begin
         dcsr_ebreakm <= 1'b0;
         step_pending <= 1'b0;
         state        <= FETCH_INSTR;
-        // halt-on-reset: come out of reset already halted
         debug_halted <= reset_halt_req;
         tsel          <= 1'b0;
         tdata2_0      <= 32'd0;
@@ -390,10 +372,8 @@ always @(posedge clk) begin
     end
     else begin
 
-        // Finish an in-flight instruction before accepting a normal halt.
         if (debug_halt_req && !debug_halted)
             halt_pending <= 1'b1;
-        // Debug write has priority over normal CPU writeback
         if (debug_reg_we && debug_halted) begin
             if (debug_reg_addr != 5'd0)
                 RegisterBank[debug_reg_addr] <= debug_reg_wdata;
@@ -438,7 +418,6 @@ always @(posedge clk) begin
         end
 
         if (debug_halted) begin
-            // Debug PC writes take priority over resume.
             if (debug_dpc_we) begin
                 dpc   <= debug_dpc_wdata;
                 PC    <= debug_dpc_wdata;
@@ -488,16 +467,12 @@ always @(posedge clk) begin
                 EXECUTE: begin
                     PC    <= nextPC;
 
-                    // E2: loads and stores need their memory states. Without
-                    // this, LOAD/WAIT_DATA/STORE are unreachable and no store
-                    // ever asserts a write mask.
                     state <= isLoad  ? LOAD  :
                              isStore ? STORE :
                                        FETCH_INSTR;
 
                     trig_suppress <= 1'b0;
 
-                    // ebreak is a SYSTEM instruction, so it always retires here
                     if (isEBREAK && dcsr_ebreakm) begin
                         debug_halted <= 1'b1;
                         dpc          <= PC;
@@ -505,8 +480,6 @@ always @(posedge clk) begin
                         PC           <= PC;
                         state        <= FETCH_INSTR;
                     end
-                    // Non-memory instructions retire here; loads and stores
-                    // retire in WAIT_DATA / STORE instead.
                     else if (step_pending && !isLoad && !isStore) begin
                         debug_halted <= 1'b1;
                         dpc          <= nextPC;
@@ -527,7 +500,6 @@ always @(posedge clk) begin
                 WAIT_DATA: begin
                     state <= FETCH_INSTR;
 
-                    // The load has landed; this is where it retires.
                     if (trig_ls_hit) begin
                         debug_halted <= 1'b1;
                         dpc          <= PC;
@@ -544,7 +516,6 @@ always @(posedge clk) begin
                 STORE: begin
                     state <= FETCH_INSTR;
 
-                    // The write mask asserted this cycle; the store retires here.
                     if (trig_ls_hit) begin
                         debug_halted <= 1'b1;
                         dpc          <= PC;
@@ -588,7 +559,6 @@ module SOC (
     output wire TXD
 );
 
-// RISC-V Debug Specification
 wire        dmi_valid;
 wire [6:0]  dmi_addr;
 wire [31:0] dmi_wdata;
@@ -614,25 +584,21 @@ wire        dmi_ready;
 wire [31:0] dmi_rdata;
 wire [1:0]  dmi_resp;
 
-// CDC -> DTM response
 wire        resp_valid;
 wire [31:0] resp_data;
 wire [1:0]  resp_resp;
 
 wire [31:0] dmcontrol;
 
-// Debug Adapter -> CPU
 wire debug_halt_req;
 wire debug_resume_req;
 wire debug_reset_req;
 
-// CPU Debug Status
 wire        debug_halted;
 wire [31:0] debug_pc;
 wire [4:0]  debug_reg_addr;
 wire [31:0] debug_reg_data;
 
-// Debug Memory Interface
 wire [11:0] debug_csr_addr;
 wire [31:0] debug_csr_rdata;
 wire        debug_csr_we;
@@ -660,7 +626,6 @@ wire [31:0] debug_dpc_wdata;
 
 assign debug_running = ~debug_halted;
 
-// Clock and reset
 wire clk;
 wire resetn;
 
@@ -692,13 +657,10 @@ SB_RGBA_DRV #(
     .CURREN   (1'b1),
     .RGBLEDEN (1'b1),
 
-    // RGB0: pin 41, green
     .RGB0PWM  (led_state[1]),
 
-    // RGB1: pin 40, blue
     .RGB1PWM  (led_state[2]),
 
-    // RGB2: pin 39, red
     .RGB2PWM  (led_state[0]),
 
     .RGB0     (LED_OB3),
@@ -708,15 +670,12 @@ SB_RGBA_DRV #(
 
 `else
 
-// Simple active-low output model for digital simulation.
-// This does not model the physical current-source circuitry.
 assign LED_OB  = ~led_state[0];
 assign LED_OB2 = ~led_state[2];
 assign LED_OB3 = ~led_state[1];
 
 `endif
 
-// CPU bus
 wire [31:0] mem_addr;
 wire [31:0] mem_rdata;
 wire        mem_rstrb;
@@ -763,37 +722,30 @@ Processor CPU (
 );
 
 
-// Address decode
 localparam [31:0] RAM_END_EXCLUSIVE = 32'h0000_1800;
 localparam [31:0] UART_BASE         = 32'h4000_0000;
 localparam [31:0] LED_OUT_ADDR      = 32'h4000_1000;
 
-// CPU address selection
 wire is_ram =
     (mem_addr < RAM_END_EXCLUSIVE);
 
 wire is_uart =
     (mem_addr[31:12] == UART_BASE[31:12]);
 
-// Select the four-byte LED register.
 wire is_led =
     (mem_addr[31:2] == LED_OUT_ADDR[31:2]);
 
-// Debug address selection
 wire dbg_is_ram =
     (dbg_mem_addr < RAM_END_EXCLUSIVE);
 
 wire dbg_is_led =
     (dbg_mem_addr[31:2] == LED_OUT_ADDR[31:2]);
 
-// A halted-hart debug request owns the selected memory/peripheral path.
 wire dbg_selected =
     debug_halted && dbg_mem_valid;
 
-// Preserve the working CPU instruction-fetch timing.
 wire cpu_ram_selected = is_ram;
 
-// Debug byte-lane selection
 wire [3:0] dbg_wmask =
     (dbg_mem_size == 2'd0) ?
         (4'b0001 << dbg_mem_addr[1:0]) :
@@ -802,9 +754,6 @@ wire [3:0] dbg_wmask =
         4'b1111;
 
 
-// --------------------------------------------------
-// RAM routing
-// --------------------------------------------------
 
 wire [31:0] ram_rdata;
 wire [31:0] ram_addr;
@@ -842,9 +791,6 @@ Memory RAM (
 );
 
 
-// --------------------------------------------------
-// LED register routing: CPU or halted-hart debugger
-// --------------------------------------------------
 
 wire        led_selected;
 wire [31:0] led_wdata;
@@ -880,9 +826,6 @@ led_gpio LED_GPIO (
 );
 
 
-// --------------------------------------------------
-// Debug response
-// --------------------------------------------------
 
 reg        dbg_mem_ready_r;
 reg        dbg_ram_response_r;
@@ -897,10 +840,8 @@ always @(posedge clk or negedge resetn) begin
         dbg_led_rdata_r    <= 32'd0;
     end
     else begin
-        // Retain completion for unmapped requests.
         dbg_mem_ready_r <= dbg_selected;
 
-        // Record the target associated with this response.
         dbg_ram_response_r <= dbg_selected && dbg_is_ram;
         dbg_led_response_r <= dbg_selected && dbg_is_led;
 
@@ -919,9 +860,6 @@ assign dbg_mem_rdata =
                          32'h0000_0000;
 
 
-// --------------------------------------------------
-// CPU read-data selection
-// --------------------------------------------------
 
 wire [31:0] uart_rdata;
 
@@ -936,7 +874,7 @@ riscv_jtag_dtm dtm (
     .tck        (tck),
     .tms        (tms),
     .tdi        (tdi),
-    .n_trst     (trst),  // C3: TAP held permanently out of reset
+    .n_trst     (1'b1),
     .tdo        (tdo),
 
     .dmi_valid  (dmi_valid),
@@ -953,7 +891,7 @@ riscv_jtag_dtm dtm (
 
 dmi_cdc dmi_cdc_inst (
     .tck        (tck),
-    .trst_n     (trst),
+    .trst_n     (1'b1),
 
     .req_valid  (dmi_valid),
     .req_addr   (dmi_addr),
@@ -970,12 +908,10 @@ dmi_cdc dmi_cdc_inst (
     .dmi_data   (cdc_dmi_wdata),
     .dmi_op     (cdc_dmi_op),
 
-    // Response from DMI Interface
     .dmi_ready  (dmi_ready),
     .dmi_rdata  (dmi_rdata),
     .dmi_resp   (dmi_resp),
 
-    // Response back to DTM
     .resp_valid (resp_valid),
     .resp_data  (resp_data),
     .resp_resp  (resp_resp)
