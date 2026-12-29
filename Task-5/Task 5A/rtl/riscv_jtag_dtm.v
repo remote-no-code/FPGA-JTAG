@@ -1,4 +1,3 @@
-
 module riscv_jtag_dtm(
     input  wire        tck,
     input  wire        tms,
@@ -6,13 +5,11 @@ module riscv_jtag_dtm(
     input  wire        n_trst,
     output wire        tdo,
 
-    // DMI Request
     output reg        dmi_valid,
     output reg [6:0]  dmi_addr,
     output reg [31:0] dmi_wdata,
     output reg [1:0]  dmi_op,
 
-    // DMI Response
     input  wire        resp_valid,
     input  wire [31:0] resp_data,
     input  wire [1:0]  resp_resp,
@@ -22,12 +19,9 @@ module riscv_jtag_dtm(
 wire [40:0] final_shift;
 assign final_shift = {tdi, dr_shift[40:1]};
 
-// C1: IDCODE and DTMCS are 32-bit DRs. Shifting them through all 41 bits
-// appended 9 phantom bits, which a debugger counts as a second TAP.
 wire [40:0] final_shift32;
 assign final_shift32 = {9'd0, tdi, dr_shift[31:1]};
 
-// TAP states
 parameter TEST_LOGIC_RESET = 4'h0;
 parameter RUN_TEST_IDLE    = 4'h1;
 parameter SHIFT_IR        = 4'h2;
@@ -48,7 +42,6 @@ parameter EXIT2_DR        = 4'hF;
 reg [3:0] state;
 reg [3:0] next_state;
 
-// JTAG instructions
 parameter IDCODE = 5'b00001;
 parameter DTMCS  = 5'b10000;
 parameter DMI    = 5'b10001;
@@ -56,7 +49,6 @@ parameter BYPASS = 5'b11111;
 
 localparam [31:0] IDCODE_VALUE = 32'h81262777;
 
-// Registers
 reg [4:0]  ir;
 reg [4:0]  ir_shift;
 reg [31:0] dtmcs_reg;
@@ -73,7 +65,7 @@ initial begin
     state         = TEST_LOGIC_RESET;
     ir            = IDCODE;
     ir_shift      = IDCODE;
-    dtmcs_reg     = 32'h00005071;  // idle=5, abits=7, version=1 (0.13)
+    dtmcs_reg     = 32'h00005071;
     dr_shift      = 41'd0;
     dmi_valid     = 1'b0;
     dmi_addr      = 7'd0;
@@ -86,7 +78,6 @@ initial begin
     dmi_pending = 1'b0;
 end
 
-// TAP state register
 always @(posedge tck or negedge n_trst) begin
     if (!n_trst)
         state <= TEST_LOGIC_RESET;
@@ -94,7 +85,6 @@ always @(posedge tck or negedge n_trst) begin
         state <= next_state;
 end
 
-// TAP next-state logic
 always @(*) begin
     case (state)
         TEST_LOGIC_RESET: next_state = tms ? TEST_LOGIC_RESET : RUN_TEST_IDLE;
@@ -117,7 +107,6 @@ always @(*) begin
     endcase
 end
 
-// Instruction register
 always @(posedge tck or negedge n_trst) begin
     if (!n_trst) begin
         ir       <= IDCODE;
@@ -125,8 +114,6 @@ always @(posedge tck or negedge n_trst) begin
     end
     else begin
         case (state)
-            // C3: mandated by IEEE 1149.1, and the only thing that loads a
-            // valid IR now that nTRST no longer resets the TAP.
             TEST_LOGIC_RESET: begin
                 ir       <= IDCODE;
                 ir_shift <= IDCODE;
@@ -140,7 +127,6 @@ always @(posedge tck or negedge n_trst) begin
     end
 end
 
-// Data register and DMI interface
 always @(posedge tck or negedge n_trst) begin
     if (!n_trst) begin
         dr_shift   <= 41'd0;
@@ -184,7 +170,6 @@ always @(posedge tck or negedge n_trst) begin
                     BYPASS:
                         bypass_bit <= tdi;
 
-                    // unimplemented instructions behave as BYPASS
                     default:
                         bypass_bit <= tdi;
                 endcase
@@ -220,7 +205,6 @@ always @(posedge tck or negedge n_trst) begin
     end
 end
 
-// Latch DMI response
 always @(posedge tck or negedge n_trst) begin
     if (!n_trst) begin
         dmi_rdata_reg <= 32'd0;
@@ -236,21 +220,12 @@ always @(posedge tck or negedge n_trst) begin
     end
 end
 
-// Generate TDO.
-//
-// IEEE 1149.1: TDO changes on the falling edge of TCK and is driven straight
-// from the selected shift register, so the host samples it on the next rising
-// edge. This was previously registered on posedge and then again on negedge,
-// which delayed the stream by a whole TCK period - the host's first sample hit
-// a spurious 0 rather than IDCODE[0], and a debugger reads a leading zero bit
-// as a device sitting in BYPASS, inventing an extra TAP in the chain.
 always @(negedge tck or negedge n_trst) begin
     if (!n_trst)
         tdo_reg <= 1'b0;
     else if (state == SHIFT_DR) begin
         case (ir)
             IDCODE, DTMCS, DMI: tdo_reg <= dr_shift[0];
-            // An unimplemented instruction must select BYPASS, not drive 0.
             default:            tdo_reg <= bypass_bit;
         endcase
     end
