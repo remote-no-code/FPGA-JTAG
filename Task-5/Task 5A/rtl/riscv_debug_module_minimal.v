@@ -1,23 +1,18 @@
-// Minimal RISC-V Debug Module
 module riscv_debug_module_minimal(
     input wire        clk,
     input wire        reset,
 
-    // DMI request
     input wire        dm_valid,
     input wire [6:0]  dm_addr,
     input wire [31:0] dm_wdata,
     input wire [1:0]  dm_op,
 
-    // DMI response
     output reg        dm_ready,
     output reg [31:0] dm_rdata,
     output reg [1:0]  dm_resp,
 
-    // CPU status
     input wire        debug_halted,
 
-    // Debug register interface
     input wire [31:0] debug_pc,
     input wire [31:0] debug_dcsr,
     input wire [31:0] debug_dpc,
@@ -28,16 +23,13 @@ module riscv_debug_module_minimal(
     output reg [31:0] debug_dcsr_wdata,
     output reg [31:0] debug_dpc_wdata,
 
-    // Debug control
     output wire [31:0] dmcontrol,
 
-    // General CSR access into the core
     output wire [11:0] debug_csr_addr,
     input  wire [31:0] debug_csr_rdata,
     output wire        debug_csr_we,
     output wire [31:0] debug_csr_wdata,
 
-    // Abstract memory interface
     output wire        mem_valid,
     output wire        mem_write,
     output wire [31:0] mem_addr,
@@ -49,18 +41,15 @@ module riscv_debug_module_minimal(
     input wire        mem_ready
 );
 
-// DMI operations
 localparam DMI_NOP   = 2'b00;
 localparam DMI_READ  = 2'b01;
 localparam DMI_WRITE = 2'b10;
 
-// DMI responses
 localparam RESP_SUCCESS  = 2'b00;
 localparam RESP_RESERVED = 2'b01;
 localparam RESP_ERROR    = 2'b10;
 localparam RESP_BUSY     = 2'b11;
 
-// Debug module register map
 localparam DATA0_ADDR     = 7'h04;
 localparam DMCONTROL_ADDR = 7'h10;
 localparam DMSTATUS_ADDR  = 7'h11;
@@ -102,7 +91,6 @@ wire        aau_done;
 assign dmcontrol = dmcontrol_reg;
 wire dmactive = dmcontrol_reg[0];
 
-// AAU memory interface
 assign mem_valid     = aau_mem_valid;
 assign mem_write     = aau_mem_write;
 assign mem_addr      = aau_mem_addr;
@@ -111,33 +99,31 @@ assign mem_size      = aau_mem_size;
 assign aau_mem_rdata = mem_rdata;
 assign aau_mem_ready = mem_ready;
 
-// DMSTATUS
 wire [31:0] dmstatus;
 
 assign dmstatus = {
     9'd0,
     1'b0,
     2'd0,
-    havereset,      // [19] allhavereset
-    havereset,      // [18] anyhavereset
-    resumeack,      // [17] allresumeack
-    resumeack,      // [16] anyresumeack
+    havereset,
+    havereset,
+    resumeack,
+    resumeack,
     1'b0,
     1'b0,
     1'b0,
     1'b0,
-    ~debug_halted,  // [11] allrunning
-    ~debug_halted,  // [10] anyrunning
-    debug_halted,   // [9]  allhalted
-    debug_halted,   // [8]  anyhalted
-    1'b1,           // [7]  authenticated
+    ~debug_halted,
+    ~debug_halted,
+    debug_halted,
+    debug_halted,
+    1'b1,
     1'b0,
-    1'b1,           // [5]  hasresethaltreq
+    1'b1,
     1'b0,
     4'h2
 };
 
-// HARTINFO
 wire [31:0] hartinfo;
 
 assign hartinfo = {
@@ -150,17 +136,16 @@ assign hartinfo = {
 };
 
 assign abstractcs = {
-    3'd0,       // [31:29]
-    5'd0,       // [28:24] progbufsize
-    11'd0,      // [23:13]
-    aau_busy,   // [12]    busy
-    1'b0,       // [11]
-    cmderr,     // [10:8]  cmderr
-    4'd0,       // [7:4]
-    4'd2        // [3:0]   datacount
+    3'd0,
+    5'd0,
+    11'd0,
+    aau_busy,
+    1'b0,
+    cmderr,
+    4'd0,
+    4'd2
 };
 
-// Abstract Access Unit
 abstract_access_unit aau(
     .clk              (clk),
     .reset            (reset),
@@ -204,7 +189,6 @@ abstract_access_unit aau(
     .cmd_error        (cmd_error)
 );
 
-// Debug Module
 always @(posedge clk or posedge reset) begin
     if (reset) begin
         aau_start     <= 1'b0;
@@ -228,21 +212,15 @@ always @(posedge clk or posedge reset) begin
         dm_ready  <= 1'b0;
         dm_resp   <= RESP_SUCCESS;
 
-        // Launch AAU one cycle after COMMAND write
         if (pending_start) begin
             aau_start     <= 1'b1;
             pending_start <= 1'b0;
         end
 
-        // Sticky resume acknowledgement. The hart may re-halt within a few
-        // cycles (single-step, or an immediate breakpoint), long before the
-        // debugger can poll, so this must latch rather than track the level.
-        // Retain acknowledgement even if the hart subsequently re-halts.
         if (dmactive && resume_pending && !debug_halted) begin
             resumeack      <= 1'b1;
             resume_pending <= 1'b0;
         end
-        // Auto-clear one-shot request bits
         if (debug_halted)
             dmcontrol_reg[31] <= 1'b0;
 
@@ -252,7 +230,6 @@ always @(posedge clk or posedge reset) begin
         if (dmcontrol_reg[29])
             dmcontrol_reg[29] <= 1'b0;
 
-        // Capture completed abstract command
         if (aau_done) begin
             data0_reg <= aau_data0;
             data1_reg <= aau_data1;
@@ -261,7 +238,6 @@ always @(posedge clk or posedge reset) begin
                 cmderr <= cmd_error;
         end
 
-        // Handle DMI transaction
         if (dm_valid) begin
             case (dm_op)
                 DMI_NOP: begin

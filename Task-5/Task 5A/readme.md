@@ -27,15 +27,15 @@ The main objectives of Task 5A are:
 
 The debug subsystem follows a layered architecture in which the JTAG transport layer communicates with the Debug Module, which coordinates processor control and abstract access operations.
 
-\<!-- IMAGE 1: Insert the overall Task 5A architecture diagram here. -->
+<!-- IMAGE 1: Overall Task 5A architecture diagram -->
 
-\<p align="center">
-&#x20; \<img src="../images/fpga-jtag-architecture.png" alt="Task 5A RISC-V JTAG debug subsystem architecture" width="850">
-\</p>
+<p align="center">
+  <img src="images/fpga-jtag-architecture.png" alt="Task 5A RISC-V JTAG debug subsystem architecture" width="850">
+</p>
 
-\<p align="center">
-&#x20; \<em>Figure 1. Architecture of the JTAG-based RISC-V debug subsystem.\</em>
-\</p>
+<p align="center">
+  <em>Figure 1. Architecture of the JTAG-based RISC-V debug subsystem.</em>
+</p>
 
 The major functional blocks are:
 
@@ -61,7 +61,6 @@ The implementation is divided into the following major components.
 | `abstract_access_unit.v`       | Handles abstract register, CSR, and memory access commands.                                                         |
 | `tb_soc_debug.v`               | Provides a testbench for simulation of the integrated SoC debug functionality.                                      |
 
-The exact source-file paths depend on the repository layout.
 
 ## 5. JTAG Debug Transport Module
 
@@ -152,7 +151,6 @@ The implementation includes:
 
 The SoC generates byte-write masks from the requested access size and address offset. Memory access is coordinated with the processor's halted state.
 
-**Limitations:** Program-buffer execution is not implemented in the current design. Although the `postexec` command bit is decoded, it is ignored.
 
 ## 9. Clock-Domain Crossing
 
@@ -202,16 +200,12 @@ For an Icarus Verilog flow, the general command structure is:
 make -B sim
 make run
 ```
-
-Replace `<required_rtl_files>` with the actual RTL dependencies and use the correct paths for your repository.
-
-If the testbench produces a VCD waveform, open it using GTKWave:
+For seeing the waveform via GTKwave: 
 
 ```bash
 make wave
 ```
 
-These are generic command templates; use the repository's existing simulation scripts if they define additional include paths, macros, or dependencies.
 
 ### 10.2 Waveform Evidence
 
@@ -219,11 +213,14 @@ The following GTKWave waveforms demonstrate the operation of the integrated RISC
 
 #### 10.2.1 JTAG and DMI Transaction
 
-\<!-- IMAGE 2: JTAG/DMI transaction waveform. -->
+<!-- IMAGE 2: JTAG/DMI transaction waveform -->
 
-\<p align="center">   \<img src="../images/simulation-waveform.png" alt="GTKWave waveform showing JTAG signals and DMI request and response activity" width="1000"> \</p>
+<p align="center">  <img src="images/simulation-waveform.png" alt="GTKWave waveform showing JTAG signals and DMI request and response activity" width="1000"> </p>
 
-\<p align="center">   \<em>Figure 2. JTAG instruction activity and DMI transactions, including request validity, operation type, address, write data, response status, and returned read data.\</em> \</p>
+<p align="center">
+&#x20; <em>Figure 2. JTAG instruction activity and DMI transactions, including request validity, operation type, address, write data, response status, and returned read data.</em>
+</p>
+
 
 The waveform includes the following signals:
 
@@ -240,12 +237,15 @@ Together, these signals help trace JTAG activity and the associated DMI requests
 
 #### 10.2.2 Processor Halt and Abstract Register Access
 
-\<!-- IMAGE 3: Processor halt and abstract register-access waveform. -->
+<!-- IMAGE 3: Processor halt and abstract register-access waveform -->
 
-\<p align="center">   \<img src="../images/abstract-access-waveform.png" alt="GTKWave waveform showing processor halt control and abstract register access" width="1000"> \</p>
+<p align="center">
+  <img src="images/abstract-access.png" alt="GTKWave waveform showing processor halt control and abstract register access" width="1000">
+</p>
 
-\<p align="center">   \<em>Figure 3. Processor halt control, abstract command execution, and register-access activity in the RISC-V debug subsystem.\</em> \</p>
-
+<p align="center">
+  <em>Figure 3. Processor halt control, abstract command execution, and register-access activity in the RISC-V debug subsystem.</em>
+</p>
 The waveform includes the following signals:
 
 - `halt_req` — Processor halt request.
@@ -263,11 +263,15 @@ The waveform includes the following signals:
 
 ### 10.3 Simulation Results
 
-\<!-- OPTIONAL IMAGE 3: Insert a screenshot of the actual simulation test results. -->
+<!-- IMAGE 4: Actual simulation test results -->
 
-\<p align="center">   \<img src="../images/simulation-results.png" alt="Simulation test results for the RISC-V debug subsystem" width="850"> \</p>
+<p align="center">
+  <img src="images/simulaton-result.png" alt="Simulation test results for the RISC-V debug subsystem" width="850">
+</p>
 
-\<p align="center">   \<em>Figure 3. Simulation test results. \</em> \</p>
+<p align="center">
+  <em>Figure 3. Simulation test results.</em>
+</p>
 
 
 ## 11. Deliverables
