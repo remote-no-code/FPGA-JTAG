@@ -242,7 +242,7 @@ Together, these signals help trace JTAG activity and the associated DMI requests
 <!-- IMAGE 3: Processor halt and abstract register-access waveform -->
 
 <p align="center">
-  <img src="images/abstract-access-waveform.png" alt="GTKWave waveform showing processor halt control and abstract register access" width="1000">
+  <img src="images/abstract-access.png" alt="GTKWave waveform showing processor halt control and abstract register access" width="1000">
 </p>
 
 <p align="center">
@@ -268,7 +268,7 @@ The waveform includes the following signals:
 <!-- IMAGE 4: Actual simulation test results -->
 
 <p align="center">
-  <img src="images/simulation-results.png" alt="Simulation test results for the RISC-V debug subsystem" width="850">
+  <img src="images/simulation-result.png" alt="Simulation test results for the RISC-V debug subsystem" width="850">
 </p>
 
 <p align="center">
