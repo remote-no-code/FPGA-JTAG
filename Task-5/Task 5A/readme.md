@@ -61,7 +61,6 @@ The implementation is divided into the following major components.
 | `abstract_access_unit.v`       | Handles abstract register, CSR, and memory access commands.                                                         |
 | `tb_soc_debug.v`               | Provides a testbench for simulation of the integrated SoC debug functionality.                                      |
 
-The exact source-file paths depend on the repository layout.
 
 ## 5. JTAG Debug Transport Module
 
@@ -152,7 +151,6 @@ The implementation includes:
 
 The SoC generates byte-write masks from the requested access size and address offset. Memory access is coordinated with the processor's halted state.
 
-**Limitations:** Program-buffer execution is not implemented in the current design. Although the `postexec` command bit is decoded, it is ignored.
 
 ## 9. Clock-Domain Crossing
 
@@ -217,10 +215,10 @@ The following GTKWave waveforms demonstrate the operation of the integrated RISC
 
 <!-- IMAGE 2: JTAG/DMI transaction waveform -->
 
-<p align="center">   \<img src="images/simulation-waveform.png" alt="GTKWave waveform showing JTAG signals and DMI request and response activity" width="1000"> \</p>
+<p align="center">  <img src="images/simulation-waveform.png" alt="GTKWave waveform showing JTAG signals and DMI request and response activity" width="1000"> </p>
 
 <p align="center">
-&#x20; <em>Figure 2. JTAG instruction activity and DMI transactions, including request validity, operation type, address, write data, response status, and returned read data.\</em>
+&#x20; <em>Figure 2. JTAG instruction activity and DMI transactions, including request validity, operation type, address, write data, response status, and returned read data.</em>
 </p>
 
 
